@@ -3,234 +3,262 @@ import { Line } from "react-chartjs-2";
 import "chart.js/auto";
 import "./TableWithChart.css";
 
+const data = [
+  {
+    id: "revenue",
+    indicator: "Revenue",
+    currentDay: 5005.21,
+    yesterday: 4805.21,
+    weekly: 4700,
+    money: true,
+  },
+  {
+    id: "cash",
+    indicator: "Cash payments",
+    currentDay: 3000,
+    yesterday: 2800,
+    weekly: 2700,
+    money: true,
+  },
+  {
+    id: "transfers",
+    indicator: "Bank transfers",
+    currentDay: 1000,
+    yesterday: 1000,
+    weekly: 1100,
+    money: true,
+  },
+  {
+    id: "cards",
+    indicator: "Card payments",
+    currentDay: 1005.21,
+    yesterday: 1005.21,
+    weekly: 900,
+    money: true,
+  },
+  {
+    id: "average-transaction",
+    indicator: "Average transaction",
+    currentDay: 5005.21 / 34,
+    yesterday: 4805.21 / 36,
+    weekly: 4700 / 32,
+    money: true,
+  },
+  {
+    id: "average-guest",
+    indicator: "Average spend per guest",
+    currentDay: 5005.21 / 42,
+    yesterday: 4805.21 / 40,
+    weekly: 4700 / 39,
+    money: true,
+  },
+  {
+    id: "refunds",
+    indicator: "Voids after payment",
+    currentDay: 10,
+    yesterday: 11,
+    weekly: 9,
+    money: true,
+  },
+  {
+    id: "cancellations",
+    indicator: "Voids before payment",
+    currentDay: 13,
+    yesterday: 13,
+    weekly: 9,
+    money: true,
+  },
+  {
+    id: "transactions",
+    indicator: "Number of transactions",
+    currentDay: 34,
+    yesterday: 36,
+    weekly: 32,
+  },
+  {
+    id: "guests",
+    indicator: "Number of guests",
+    currentDay: 42,
+    yesterday: 40,
+    weekly: 39,
+  },
+];
+
+const currencyFormatter = new Intl.NumberFormat("en-IE", {
+  style: "currency",
+  currency: "EUR",
+});
+
+const numberFormatter = new Intl.NumberFormat("en-IE");
+
+function formatValue(value, money) {
+  return money
+    ? currencyFormatter.format(value)
+    : numberFormatter.format(value);
+}
+
+function calculateChange(current, previous) {
+  if (previous === 0) {
+    return current === 0 ? 0 : null;
+  }
+
+  return ((current - previous) / previous) * 100;
+}
+
+function getChangeClass(change) {
+  if (change === null || change === 0) {
+    return "cell-gray";
+  }
+
+  return change > 0 ? "cell-green" : "cell-red";
+}
+
+function formatChange(change) {
+  if (change === null) return "N/A";
+
+  return `${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+}
+
+const chartOptions = {
+  responsive: true,
+  scales: {
+    y: {
+      beginAtZero: true,
+    },
+  },
+};
+
 const TableWithChart = () => {
-  const [activeIndex, setActiveIndex] = useState(null);
+  const [activeId, setActiveId] = useState(null);
 
-  const data = [
-    {
-      indicator: "Выручка, руб",
-      currentDay: "500 521",
-      yesterday: "480 521",
-      percentage: "4%",
-      weekly: "4 805 121",
-      graph: true,
-    },
-    {
-      indicator: "Наличные",
-      currentDay: "300 000",
-      yesterday: "300 000",
-      percentage: "0%",
-      weekly: "300 000",
-    },
-    {
-      indicator: "Безналичный расчет",
-      currentDay: "100 000",
-      yesterday: "100 000",
-      percentage: "0%",
-      weekly: "100 000",
-    },
-    {
-      indicator: "Кредитные карты",
-      currentDay: "100 521",
-      yesterday: "100 521",
-      percentage: "0%",
-      weekly: "100 521",
-    },
-    {
-      indicator: "Средний чек, руб",
-      currentDay: "1 300",
-      yesterday: "900",
-      percentage: "44%",
-      weekly: "900",
-    },
-    {
-      indicator: "Средний гость, руб",
-      currentDay: "1 200",
-      yesterday: "800",
-      percentage: "50%",
-      weekly: "800",
-    },
-    {
-      indicator: "Удаления из чека (после оплаты), руб",
-      currentDay: "1 000",
-      yesterday: "1 100",
-      percentage: "-9%",
-      weekly: "900",
-    },
-    {
-      indicator: "Удаления из чека (до оплаты), руб",
-      currentDay: "1 300",
-      yesterday: "1 300",
-      percentage: "0%",
-      weekly: "900",
-    },
-    {
-      indicator: "Количество чеков",
-      currentDay: "34",
-      yesterday: "36",
-      percentage: "-6%",
-      weekly: "34",
-    },
-    {
-      indicator: "Количество гостей",
-      currentDay: "34",
-      yesterday: "36",
-      percentage: "-6%",
-      weekly: "32",
-    },
-  ];
-
-  const handleClick = (index) => {
-    if (index === activeIndex) {
-      setActiveIndex(null);
-    } else {
-      setActiveIndex(index);
-    }
-  };
-
-  const chartOptions = {
-    scales: {
-      y: {
-        beginAtZero: true,
-      },
-    },
-  };
-
-  const getCellClass = (row, column) => {
-    if (column === "indicator-cell") {
-      return "cell-gray";
-    }
-    if (column === "currentDay") {
-      return "cell-green";
-    }
-
-    if (column === "percentage") {
-      if (row.percentage.includes("-")) {
-        return "cell-red";
-      } else if (row.percentage === "0%") {
-        return "cell-gray";
-      } else {
-        return "cell-green";
-      }
-    }
-
-    if (column === "yesterday" && row.percentage.includes("-")) {
-      return "cell-red";
-    }
-
-    if (column === "yesterday" && row.percentage === "0%") {
-      return "cell-gray";
-    }
-
-    if (
-      column === "yesterday" &&
-      !row.percentage.includes("-") &&
-      row.percentage !== "0%"
-    ) {
-      return "cell-green";
-    }
-
-    if (column === "weekly") {
-      const weeklyValue = parseInt(row.weekly.replace(/\s/g, ""), 10);
-
-      if (weeklyValue > 4000000) {
-        return "cell-red";
-      }
-
-      if (weeklyValue < 1000 && weeklyValue !== 34) {
-        return "cell-green";
-      }
-
-      if (
-        weeklyValue === 34 ||
-        (weeklyValue >= 100000 && weeklyValue <= 300000)
-      ) {
-        return "cell-gray";
-      }
-    }
-
-    return "";
+  const handleClick = (id) => {
+    setActiveId(previous =>
+      previous === id ? null : id
+    );
   };
 
   return (
     <div className="flex-table">
+
       <div className="flex-row flex-header">
-        <div className="flex-cell indicator-cell">Показатель</div>
-        <div className="flex-cell currentday">Текущий день</div>
-        <div className="flex-cell yesterday">Вчера</div>
-        <div className="flex-cell percentage-cell">Изменение в процентах</div>
-        <div className="flex-cell">Этот день недели</div>
+        <div className="flex-cell indicator-cell">
+          Performance indicator
+        </div>
+
+        <div className="flex-cell">
+          Today
+        </div>
+
+        <div className="flex-cell yesterday">
+          Yesterday
+        </div>
+
+        <div className="flex-cell percentage-cell">
+          Change
+        </div>
+
+        <div className="flex-cell">
+          Same weekday last week
+        </div>
       </div>
-      {data.map((row, index) => (
-        <React.Fragment key={index}>
-          <div
-            className={`flex-row ${activeIndex === index ? "active" : ""}`}
-            onClick={() => handleClick(index)}
-          >
+
+      {data.map((row) => {
+        const change = calculateChange(
+          row.currentDay,
+          row.yesterday
+        );
+
+        const weeklyChange = calculateChange(
+          row.currentDay,
+          row.weekly
+        );
+
+        const isActive = activeId === row.id;
+
+        return (
+          <React.Fragment key={row.id}>
+
             <div
-              className={`flex-cell indicator-cell ${getCellClass(
-                row,
-                "indicator-cell"
-              )}`}
-            >
-              {row.indicator}
-            </div>
-            <div className={`flex-cell ${getCellClass(row, "currentDay")}`}>
-              {row.currentDay}
-            </div>
-            <div
-              className={`flex-cell half-width yesterday ${getCellClass(
-                row,
-                "yesterday"
-              )}`}
-            >
-              {row.yesterday || "N/A"}
-            </div>
-            <div
-              className={`flex-cell half-width percentage-cell ${getCellClass(
-                row,
-                "percentage"
-              )}`}
-              style={{
-                color: row.percentage.includes("-") ? "red" : "green",
+              className={`flex-row ${isActive ? "active" : ""}`}
+              role="button"
+              tabIndex={0}
+              aria-expanded={isActive}
+              aria-controls={`chart-${row.id}`}
+              onClick={() => handleClick(row.id)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" ||
+                  event.key === " "
+                ) {
+                  event.preventDefault();
+                  handleClick(row.id);
+                }
               }}
             >
-              {row.percentage}
+
+              <div className="flex-cell indicator-cell cell-gray">
+                {row.indicator}
+              </div>
+
+              <div className="flex-cell">
+                {formatValue(row.currentDay, row.money)}
+              </div>
+
+              <div className="flex-cell yesterday">
+                {formatValue(row.yesterday, row.money)}
+              </div>
+
+              <div
+                className={`flex-cell percentage-cell ${getChangeClass(change)}`}
+              >
+                {formatChange(change)}
+              </div>
+
+              <div
+                className={`flex-cell ${getChangeClass(weeklyChange)}`}
+              >
+                {formatValue(row.weekly, row.money)}
+              </div>
+
             </div>
-            <div className={`flex-cell ${getCellClass(row, "weekly")}`}>
-              {row.weekly}
+
+            <div
+              className="chart-container"
+              id={`chart-${row.id}`}
+              aria-hidden={!isActive}
+            >
+              {isActive && (
+                <Line
+                  data={{
+                    labels: [
+                      "Same weekday last week",
+                      "Yesterday",
+                      "Today",
+                    ],
+                    datasets: [
+                      {
+                        label: row.indicator,
+                        data: [
+                          row.weekly,
+                          row.yesterday,
+                          row.currentDay,
+                        ],
+                        backgroundColor: "rgba(75, 192, 192, 0.2)",
+                        borderColor: "rgb(75, 192, 192)",
+                        fill: true,
+                        tension: 0.3,
+                      },
+                    ],
+                  }}
+                  options={chartOptions}
+                />
+              )}
             </div>
-          </div>
-          {activeIndex === index && (
-            <div className="chart-container">
-              <Line
-                data={{
-                  labels: ["Текущий день", "Вчера", "Этот день недели"],
-                  datasets: [
-                    {
-                      label: row.indicator,
-                      data: [
-                        parseInt(row.currentDay.replace(/\s/g, ""), 10),
-                        parseInt(
-                          row.yesterday
-                            ? row.yesterday.replace(/\s/g, "")
-                            : "0",
-                          10
-                        ),
-                        parseInt(row.weekly.replace(/\s/g, ""), 10),
-                      ],
-                      backgroundColor: "rgba(75, 192, 192, 0.2)",
-                      borderColor: "rgb(75, 192, 192)",
-                      fill: true,
-                    },
-                  ],
-                }}
-                options={chartOptions}
-              />
-            </div>
-          )}
-        </React.Fragment>
-      ))}
+
+          </React.Fragment>
+        );
+      })}
+
     </div>
   );
 };
